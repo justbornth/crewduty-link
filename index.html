@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>듀티 일정 공유</title>
+<meta property="og:title" content="듀티 일정 공유">
+<meta property="og:description" content="눌러서 듀티 앱에서 비행 일정을 받아보세요.">
+<style>
+  :root { color-scheme: light dark; --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --sub:#6e6e73; --accent:#2f5bea; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --text:#f2f2f7; --sub:#98989f; --accent:#5b82ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:var(--bg); color:var(--text); padding:24px;
+         font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+  .card { width:100%; max-width:380px; background:var(--card); border-radius:24px; padding:32px 24px; text-align:center; }
+  .icon { font-size:44px; line-height:1; }
+  h1 { font-size:22px; margin:16px 0 8px; }
+  p { color:var(--sub); font-size:15px; line-height:1.5; margin:0 0 24px; }
+  .btn { display:block; width:100%; padding:16px; border-radius:14px; border:0; font-size:17px; font-weight:600;
+         text-decoration:none; cursor:pointer; font-family:inherit; }
+  .primary { background:var(--accent); color:#fff; }
+  .secondary { background:transparent; color:var(--accent); margin-top:8px; }
+  .help { font-size:13px; margin:20px 0 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="icon">✈️</div>
+  <div id="ok">
+    <h1>비행 일정을 공유받았어요</h1>
+    <p>아래 버튼을 누르면 듀티 앱에서 일정이 열리고,<br>바뀔 때마다 알림이 와요.</p>
+    <a id="open" class="btn primary" href="#">듀티 앱에서 열기</a>
+    <button id="copy" class="btn secondary" type="button">링크 복사</button>
+    <p class="help">앱이 안 열리면 '링크 복사'를 누른 뒤,<br>듀티 앱 설정 → 붙여넣기를 눌러 주세요.<br>듀티 앱이 설치돼 있어야 해요.</p>
+  </div>
+  <div id="bad" class="hidden">
+    <h1>링크가 올바르지 않아요</h1>
+    <p>받은 메시지의 링크를 다시 눌러 주세요.</p>
+  </div>
+</main>
+<script>
+  // 주소 형태: https://duty.devsan.app/#u=<인코딩된 iCloud 공유 링크>
+  // '#' 뒤는 서버로 전송되지 않아 링크가 서버 기록에 남지 않는다.
+  var m = location.hash.match(/[#&]u=([^&]+)/);
+  var share = null;
+  try { share = m ? decodeURIComponent(m[1]) : null; } catch (e) {}
+  var valid = share && /^https:\/\/(www\.)?icloud\.com\//.test(share);
+
+  if (!valid) {
+    document.getElementById('ok').classList.add('hidden');
+    document.getElementById('bad').classList.remove('hidden');
+  } else {
+    var app = 'crewduty://join?u=' + encodeURIComponent(share);
+    document.getElementById('open').href = app;
+    document.getElementById('copy').onclick = function () {
+      var btn = this;
+      function done() { btn.textContent = '복사했어요'; }
+      if (navigator.clipboard) { navigator.clipboard.writeText(share).then(done, fallback); } else { fallback(); }
+      function fallback() {
+        var t = document.createElement('textarea'); t.value = share; document.body.appendChild(t);
+        t.select(); document.execCommand('copy'); document.body.removeChild(t); done();
+      }
+    };
+    // 처음 한 번은 자동으로 앱 열기 시도 (막히면 버튼을 누르면 됨)
+    setTimeout(function () { location.href = app; }, 300);
+  }
+</script>
+</body>
+</html>
